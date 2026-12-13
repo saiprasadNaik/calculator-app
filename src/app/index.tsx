@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 
-const buttons = [
+const keys = [
   ["√", "π", "^", "DEL"],
   ["AC", "(", ")", "%"],
   ["7", "8", "9", "/"],
@@ -19,118 +19,117 @@ const buttons = [
   ["0", ".", "=", "+"],
 ];
 
-type ButtonProps = {
-  label: string;
-  type: string;
-  onPress: () => void;
-};
-
-function calculate(expression: string): string {
+function solve(input: string) {
   try {
-    let value = expression;
-
-    value = value.replace(/π/g, String(Math.PI));
-    value = value.replace(/√(\d+(\.\d+)?)/g, "Math.sqrt($1)");
-    value = value.replace(/\^/g, "**");
-    value = value.replace(/(\d+(\.\d+)?)%/g, "($1/100)");
-
-    if (!/^[0-9+\-*/().\s*Math.sqrt]+$/.test(value)) {
+    if (!input || !/^[0-9+\-*/().%^√π\s]+$/.test(input)) {
       return "Error";
     }
 
-    const result = Function(`return (${value})`)();
+    let exp = input;
+    exp = exp.replace(/π/g, String(Math.PI));
+    exp = exp.replace(/√(\d+(\.\d+)?)/g, "Math.sqrt($1)");
+    exp = exp.replace(/\^/g, "**");
+    exp = exp.replace(/(\d+(\.\d+)?)%/g, "($1/100)");
 
-    if (!Number.isFinite(result)) {
-      return "Error";
-    }
+    const answer = Function("return " + exp)();
 
-    return String(Number(result.toFixed(10)));
-  } catch {
+    if (!Number.isFinite(answer)) return "Error";
+
+    return String(Number(answer.toFixed(10)));
+  } catch (error) {
     return "Error";
   }
 }
 
-function explainCalculation(expression: string, answer: string): string[] {
-  let explanation: string[] = [];
+function getExplanation(input: string, answer: string) {
+  let data: string[] = [];
 
-  if (expression.includes("√")) {
-    explanation.push(
-      "A square root finds a number that gives the original number when multiplied by itself.",
-    );
-    explanation.push("We calculate the square root of the given number.");
-  } else if (expression.includes("^")) {
-    explanation.push(
-      "An exponent tells us how many times a number is multiplied by itself.",
-    );
-    explanation.push("We calculate the given power.");
-  } else if (expression.includes("%")) {
-    explanation.push("A percentage means a value out of 100.");
-    explanation.push("We convert the percentage into a decimal.");
-  } else if (expression.includes("+")) {
-    explanation.push("Addition means combining numbers.");
-    explanation.push("We add the given values.");
-  } else if (expression.includes("-")) {
-    explanation.push(
-      "Subtraction means finding the difference between numbers.",
-    );
-    explanation.push("We subtract the second number from the first.");
-  } else if (expression.includes("*")) {
-    explanation.push("Multiplication is repeated addition.");
-    explanation.push("We multiply the given numbers.");
-  } else if (expression.includes("/")) {
-    explanation.push("Division means splitting a number into equal parts.");
-    explanation.push("We divide the first number by the second.");
+  if (input.includes("√")) {
+    data = [
+      "Square root means finding a number which gives the original number when multiplied by itself.",
+      "We calculate the square root of the given number.",
+    ];
+  } else if (input.includes("^")) {
+    data = [
+      "A power tells us how many times a number is multiplied by itself.",
+      "We calculate the power of the given number.",
+    ];
+  } else if (input.includes("%")) {
+    data = [
+      "Percentage means a value out of 100.",
+      "We convert the percentage into a decimal value.",
+    ];
+  } else if (input.includes("+")) {
+    data = [
+      "Addition is used to combine numbers.",
+      "We add both the given values.",
+    ];
+  } else if (input.includes("-")) {
+    data = [
+      "Subtraction is used to find the difference between two numbers.",
+      "We subtract the second number from the first.",
+    ];
+  } else if (input.includes("*")) {
+    data = [
+      "Multiplication is repeated addition.",
+      "We multiply the given numbers.",
+    ];
+  } else if (input.includes("/")) {
+    data = [
+      "Division means splitting a number into equal parts.",
+      "We divide the first number by the second.",
+    ];
   } else {
-    explanation.push("We calculate the given expression.");
+    data = ["We calculate the given expression."];
   }
 
-  explanation.push("The final answer is " + answer + ".");
-
-  return explanation;
+  data.push("The final answer is " + answer + ".");
+  return data;
 }
 
-function CalculatorButton({ label, type, onPress }: ButtonProps) {
+function CalcButton({
+  title,
+  type,
+  onPress,
+}: {
+  title: string;
+  type: string;
+  onPress: () => void;
+}) {
   const scale = useRef(new Animated.Value(1)).current;
 
-  function pressIn() {
+  const animate = (value: number) => {
     Animated.spring(scale, {
-      toValue: 0.94,
-      useNativeDriver: true,
-    }).start();
-  }
-
-  function pressOut() {
-    Animated.spring(scale, {
-      toValue: 1,
+      toValue: value,
       friction: 4,
       useNativeDriver: true,
     }).start();
-  }
+  };
 
   return (
     <Animated.View style={{ flex: 1, transform: [{ scale }] }}>
       <Pressable
         onPress={onPress}
-        onPressIn={pressIn}
-        onPressOut={pressOut}
+        onPressIn={() => animate(0.94)}
+        onPressOut={() => animate(1)}
         android_ripple={{ color: "#48536A" }}
         style={({ pressed }) => [
-          styles.button,
-          pressed && styles.buttonPressed,
-          type === "operator" && styles.operatorButton,
-          type === "action" && styles.actionButton,
-          type === "equal" && styles.equalButton,
+          styles.key,
+          pressed && styles.pressed,
+          type === "operator" && styles.operator,
+          type === "action" && styles.action,
+          type === "equal" && styles.equal,
         ]}
       >
         <Text
           style={[
-            styles.buttonText,
+            styles.keyText,
             type === "operator" && styles.operatorText,
             type === "action" && styles.actionText,
             type === "equal" && styles.equalText,
           ]}
         >
-          {label}
+          {title}
         </Text>
       </Pressable>
     </Animated.View>
@@ -138,61 +137,61 @@ function CalculatorButton({ label, type, onPress }: ButtonProps) {
 }
 
 export default function App() {
-  const [text, setText] = useState("");
+  const [input, setInput] = useState("");
   const [answer, setAnswer] = useState("0");
   const [steps, setSteps] = useState<string[]>([]);
-  const [showExplanation, setShowExplanation] = useState(false);
+  const [oldInput, setOldInput] = useState("");
+  const [visible, setVisible] = useState(false);
 
-  const slide = useRef(new Animated.Value(450)).current;
+  const panel = useRef(new Animated.Value(450)).current;
 
   useEffect(() => {
-    if (showExplanation) {
-      slide.setValue(450);
+    if (visible) {
+      panel.setValue(450);
 
-      Animated.spring(slide, {
+      Animated.spring(panel, {
         toValue: 0,
         friction: 9,
         tension: 55,
         useNativeDriver: true,
       }).start();
     }
-  }, [showExplanation]);
+  }, [visible]);
 
-  function handlePress(value: string) {
-    if (value === "AC") {
-      setText("");
+  function pressKey(key: string) {
+    if (key === "AC") {
+      setInput("");
       setAnswer("0");
       setSteps([]);
-      setShowExplanation(false);
-    } else if (value === "DEL") {
-      setText((oldText) => oldText.slice(0, -1));
-    } else if (value === "=") {
-      if (text === "") {
-        return;
-      }
+      setOldInput("");
+      setVisible(false);
+    } else if (key === "DEL") {
+      setInput((old) => old.slice(0, -1));
+      setAnswer("0");
+      setSteps([]);
+      setOldInput("");
+      setVisible(false);
+    } else if (key === "=") {
+      if (!input.trim()) return;
 
-      let result = calculate(text);
+      const result = solve(input);
 
       setAnswer(result);
-      setSteps(explainCalculation(text, result));
+      setOldInput(input);
+      setSteps(getExplanation(input, result));
     } else {
-      setText((oldText) => oldText + value);
+      setInput((old) => old + key);
+      setAnswer("0");
+      setSteps([]);
+      setOldInput("");
+      setVisible(false);
     }
   }
 
-  function getButtonType(value: string) {
-    if (value === "=") {
-      return "equal";
-    }
-
-    if (["+", "-", "*", "/", "^", "%"].includes(value)) {
-      return "operator";
-    }
-
-    if (value === "AC" || value === "DEL") {
-      return "action";
-    }
-
+  function getType(key: string) {
+    if (key === "=") return "equal";
+    if (key === "AC" || key === "DEL") return "action";
+    if ("+-*/^%".includes(key)) return "operator";
     return "";
   }
 
@@ -201,14 +200,9 @@ export default function App() {
       <StatusBar barStyle="light-content" />
 
       <View style={styles.calculator}>
-        <View style={styles.header}>
-          <Text style={styles.logo}>CALCULATOR</Text>
-          <Text style={styles.subtitle}>SMART CALCULATOR</Text>
-        </View>
-
         <View style={styles.display}>
           <Text style={styles.expression} numberOfLines={2}>
-            {text || "0"}
+            {input || "0"}
           </Text>
 
           <Text style={styles.answer} numberOfLines={1}>
@@ -217,15 +211,13 @@ export default function App() {
         </View>
 
         <Pressable
+          onPress={() => {
+            if (steps.length) setVisible(true);
+          }}
           style={({ pressed }) => [
-            styles.explainButton,
+            styles.explainBtn,
             pressed && styles.explainPressed,
           ]}
-          onPress={() => {
-            if (steps.length > 0) {
-              setShowExplanation(true);
-            }
-          }}
         >
           <Text style={styles.explainIcon}>✦</Text>
           <Text style={styles.explainText}>EXPLAIN</Text>
@@ -233,14 +225,14 @@ export default function App() {
         </Pressable>
 
         <View style={styles.keypad}>
-          {buttons.map((row, index) => (
-            <View style={styles.row} key={index}>
-              {row.map((item) => (
-                <CalculatorButton
-                  key={item}
-                  label={item}
-                  type={getButtonType(item)}
-                  onPress={() => handlePress(item)}
+          {keys.map((row, i) => (
+            <View style={styles.row} key={i}>
+              {row.map((key) => (
+                <CalcButton
+                  key={key}
+                  title={key}
+                  type={getType(key)}
+                  onPress={() => pressKey(key)}
                 />
               ))}
             </View>
@@ -249,53 +241,52 @@ export default function App() {
       </View>
 
       <Modal
-        visible={showExplanation}
+        visible={visible}
         transparent
         animationType="none"
-        onRequestClose={() => setShowExplanation(false)}
+        onRequestClose={() => setVisible(false)}
       >
-        <View style={styles.modalBackground}>
+        <View style={styles.overlay}>
           <Pressable
-            style={styles.modalBackdrop}
-            onPress={() => setShowExplanation(false)}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setVisible(false)}
           />
 
           <Animated.View
-            style={[styles.sidePanel, { transform: [{ translateX: slide }] }]}
+            style={[styles.panel, { transform: [{ translateX: panel }] }]}
           >
             <View style={styles.panelHeader}>
               <View>
-                <Text style={styles.panelEyebrow}>EXPLANATION</Text>
+                <Text style={styles.eyebrow}>EXPLANATION</Text>
                 <Text style={styles.panelTitle}>Let's understand it.</Text>
               </View>
 
               <Pressable
-                style={styles.closeButton}
-                onPress={() => setShowExplanation(false)}
+                style={styles.closeBtn}
+                onPress={() => setVisible(false)}
               >
                 <Text style={styles.closeText}>×</Text>
               </Pressable>
             </View>
 
-            <View style={styles.panelDivider} />
+            <View style={styles.divider} />
 
             <ScrollView showsVerticalScrollIndicator={false}>
-              <Text style={styles.sectionLabel}>YOUR CALCULATION</Text>
-              <Text style={styles.panelExpression}>{text || "0"}</Text>
+              <Text style={styles.label}>YOUR CALCULATION</Text>
+              <Text style={styles.panelExpr}>{oldInput || "0"}</Text>
 
-              <Text style={styles.sectionLabel}>STEP-BY-STEP EXPLANATION</Text>
+              <Text style={styles.label}>STEP-BY-STEP EXPLANATION</Text>
 
-              {steps.map((step, index) => (
-                <View style={styles.stepRow} key={index}>
-                  <View style={styles.stepNumber}>
-                    <Text style={styles.stepNumberText}>{index + 1}</Text>
+              {steps.map((item, i) => (
+                <View style={styles.step} key={i}>
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>{i + 1}</Text>
                   </View>
-
-                  <Text style={styles.stepText}>{step}</Text>
+                  <Text style={styles.stepText}>{item}</Text>
                 </View>
               ))}
 
-              <View style={styles.resultCard}>
+              <View style={styles.resultBox}>
                 <Text style={styles.resultLabel}>FINAL ANSWER</Text>
                 <Text style={styles.resultValue}>{answer}</Text>
               </View>
@@ -335,7 +326,7 @@ const styles = StyleSheet.create({
     marginBottom: 25,
   },
 
-  logo: {
+  title: {
     color: "#A78BFA",
     fontSize: 28,
     fontWeight: "900",
@@ -369,7 +360,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
 
-  explainButton: {
+  explainBtn: {
     height: 46,
     borderRadius: 14,
     backgroundColor: "#211B3D",
@@ -414,7 +405,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
 
-  button: {
+  key: {
     height: 58,
     borderRadius: 16,
     backgroundColor: "#1A2436",
@@ -423,25 +414,21 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     elevation: 3,
-    shadowColor: "#000000",
-    shadowOpacity: 0.25,
-    shadowRadius: 3,
-    shadowOffset: { width: 0, height: 3 },
   },
 
-  buttonPressed: {
+  pressed: {
     backgroundColor: "#39465D",
     borderColor: "#8494B0",
     elevation: 0,
   },
 
-  buttonText: {
+  keyText: {
     color: "#F8FAFC",
     fontSize: 20,
     fontWeight: "600",
   },
 
-  operatorButton: {
+  operator: {
     backgroundColor: "#25213E",
     borderColor: "#514477",
   },
@@ -450,7 +437,7 @@ const styles = StyleSheet.create({
     color: "#BCA7FF",
   },
 
-  actionButton: {
+  action: {
     backgroundColor: "#303044",
     borderColor: "#55556E",
   },
@@ -460,13 +447,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 
-  equalButton: {
+  equal: {
     backgroundColor: "#8057E8",
     borderColor: "#A98AFF",
     elevation: 6,
-    shadowColor: "#8057E8",
-    shadowOpacity: 0.4,
-    shadowRadius: 7,
   },
 
   equalText: {
@@ -475,18 +459,14 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
 
-  modalBackground: {
+  overlay: {
     flex: 1,
     flexDirection: "row",
     justifyContent: "flex-end",
     backgroundColor: "rgba(0,0,0,0.65)",
   },
 
-  modalBackdrop: {
-    ...StyleSheet.absoluteFillObject,
-  },
-
-  sidePanel: {
+  panel: {
     width: "88%",
     maxWidth: 380,
     height: "100%",
@@ -495,9 +475,6 @@ const styles = StyleSheet.create({
     borderLeftColor: "#55418C",
     padding: 24,
     paddingTop: 55,
-    shadowColor: "#8063E9",
-    shadowOpacity: 0.25,
-    shadowRadius: 20,
     elevation: 15,
   },
 
@@ -507,7 +484,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  panelEyebrow: {
+  eyebrow: {
     color: "#A78BFA",
     fontSize: 10,
     fontWeight: "800",
@@ -521,7 +498,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
 
-  closeButton: {
+  closeBtn: {
     width: 36,
     height: 36,
     borderRadius: 10,
@@ -533,16 +510,15 @@ const styles = StyleSheet.create({
   closeText: {
     color: "#FFFFFF",
     fontSize: 25,
-    fontWeight: "400",
   },
 
-  panelDivider: {
+  divider: {
     height: 1,
     backgroundColor: "#29354A",
     marginVertical: 22,
   },
 
-  sectionLabel: {
+  label: {
     color: "#8492A8",
     fontSize: 10,
     fontWeight: "800",
@@ -551,20 +527,20 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
 
-  panelExpression: {
+  panelExpr: {
     color: "#FFFFFF",
     fontSize: 25,
     fontWeight: "700",
   },
 
-  stepRow: {
+  step: {
     flexDirection: "row",
     alignItems: "flex-start",
     marginBottom: 20,
     gap: 13,
   },
 
-  stepNumber: {
+  badge: {
     width: 27,
     height: 27,
     borderRadius: 9,
@@ -573,7 +549,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  stepNumberText: {
+  badgeText: {
     color: "#C4B5FD",
     fontWeight: "800",
   },
@@ -585,7 +561,7 @@ const styles = StyleSheet.create({
     lineHeight: 23,
   },
 
-  resultCard: {
+  resultBox: {
     marginTop: 15,
     padding: 20,
     borderRadius: 16,
